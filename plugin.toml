@@ -1,0 +1,126 @@
+# Virtual Keyboard - a touch on-screen keyboard for Noctalia sessions.
+# Uses wtype for key injection; never installs packages or edits system config.
+
+id = "rambeau/virtual-keyboard"
+name = "Virtual Keyboard"
+version = "0.1.0"
+plugin_api = 30
+author = "rambeau"
+license = "MIT"
+icon = "keyboard"
+description = "Touch on-screen keyboard for Noctalia, including the Noctalia lock screen."
+dependencies = ["wtype"]
+tags = ["keyboard", "touch", "accessibility", "lockscreen"]
+
+[[setting]]
+key = "layout"
+type = "select"
+label_key = "settings.layout.label"
+description_key = "settings.layout.description"
+default = "standard"
+options = [
+  { value = "standard", label_key = "settings.layout.options.standard" },
+  { value = "split", label_key = "settings.layout.options.split" },
+]
+
+[[setting]]
+key = "auto_hide"
+type = "select"
+label_key = "settings.auto_hide.label"
+description_key = "settings.auto_hide.description"
+default = "stay_open"
+options = [
+  { value = "stay_open", label_key = "settings.auto_hide.options.stay_open" },
+  { value = "timeout", label_key = "settings.auto_hide.options.timeout" },
+  { value = "manual", label_key = "settings.auto_hide.options.manual" },
+]
+
+[[setting]]
+key = "auto_hide_seconds"
+type = "int"
+label_key = "settings.auto_hide_seconds.label"
+description_key = "settings.auto_hide_seconds.description"
+default = 20
+min = 5
+max = 300
+step = 5
+visible_when = { key = "auto_hide", values = ["timeout"] }
+
+[[setting]]
+key = "show_handle"
+type = "bool"
+label_key = "settings.show_handle.label"
+description_key = "settings.show_handle.description"
+default = false
+
+# Bar widget: shows keyboard state and toggles it.
+[[widget]]
+id = "toggle"
+entry = "bar.luau"
+
+# Lifecycle controller. Owns desired visibility, swaps layout panels, timeout
+# auto-hide, and handle visibility. Entries talk to it over noctalia.state.
+[[service]]
+id = "controller"
+entry = "controller.luau"
+
+# Standard layout. A persistent focusless floating panel so the app keeps
+# keyboard focus while wtype injects keys.
+[[panel]]
+id = "keyboard"
+entry = "panel.luau"
+width = "fill"
+height = 250
+placement = "floating"
+position = "bottom_center"
+layer = "overlay"
+keyboard_focus = "none"
+dismiss_on_outside_click = false
+persistent = true
+
+# Split layout halves. The controller opens both together and only when the
+# layout setting is "split".
+[[panel]]
+id = "keyboard_left"
+entry = "split_left.luau"
+width = 430
+height = 250
+placement = "floating"
+position = "bottom_left"
+layer = "overlay"
+keyboard_focus = "none"
+dismiss_on_outside_click = false
+persistent = true
+
+[[panel]]
+id = "keyboard_right"
+entry = "split_right.luau"
+width = 430
+height = 250
+placement = "floating"
+position = "bottom_right"
+layer = "overlay"
+keyboard_focus = "none"
+dismiss_on_outside_click = false
+persistent = true
+
+# Optional floating handle shown while the keyboard is closed.
+[[panel]]
+id = "handle"
+entry = "handle.luau"
+width = 64
+height = 64
+placement = "floating"
+position = "bottom_right"
+layer = "overlay"
+keyboard_focus = "none"
+dismiss_on_outside_click = false
+persistent = true
+
+# Lock-screen keyboard. This is a desktop widget entry because Noctalia renders
+# plugin desktop widgets inside the ext-session-lock surface; normal panels and
+# layers cannot appear above a lock surface. Add it once in the lock-screen
+# widget settings and give it a box of roughly 860 x 238 logical pixels.
+[[desktop_widget]]
+id = "lockscreen"
+entry = "lockscreen.luau"

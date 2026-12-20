@@ -1,0 +1,51 @@
+{
+  "bar": {
+    "closed": "Virtual Keyboard: closed",
+    "missing": "Virtual Keyboard: wtype is not installed",
+    "open": "Virtual Keyboard: open"
+  },
+  "keyboard": {
+    "backspace": "Backspace",
+    "enter": "Return",
+    "error": {
+      "body": "wtype could not send the key. Check that wtype is installed and that your compositor accepts virtual keyboards.",
+      "title": "Virtual Keyboard failed to type"
+    },
+    "handle": "Open keyboard",
+    "hide": "Hide keyboard",
+    "setup": {
+      "body": "Install wtype for Wayland to start typing. Virtual Keyboard never runs sudo, installs packages, or changes your compositor settings.",
+      "recheck": "Check again",
+      "title": "wtype is required"
+    },
+    "shift": "Shift",
+    "space": "Space"
+  },
+  "settings": {
+    "auto_hide": {
+      "description": "Choose whether the keyboard starts open, closes after inactivity, or starts closed and opens only when toggled.",
+      "label": "Open and hide behavior",
+      "options": {
+        "manual": "Start closed, toggle manually",
+        "stay_open": "Open at start and stay open",
+        "timeout": "Hide after inactivity"
+      }
+    },
+    "auto_hide_seconds": {
+      "description": "Seconds without a key press before the keyboard closes automatically.",
+      "label": "Inactivity timeout (seconds)"
+    },
+    "layout": {
+      "description": "Standard is one centered keyboard; split places two halves at the bottom corners.",
+      "label": "Keyboard layout",
+      "options": {
+        "split": "Split (left and right halves)",
+        "standard": "Standard (one wide keyboard)"
+      }
+    },
+    "show_handle": {
+      "description": "Show a small floating keyboard button while the keyboard is closed. Turn off if you only use the bar widget.",
+      "label": "Show floating handle"
+    }
+  }
+}
