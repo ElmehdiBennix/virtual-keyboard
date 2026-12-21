@@ -1,8 +1,9 @@
 # Virtual Keyboard
 
 A touch on-screen keyboard for [Noctalia](https://noctalia.dev) sessions, with
-a standard layout, a split two-hand layout, symbol and accented-character
-pages, and a keyboard widget for the Noctalia lock screen.
+a standard layout, a split two-hand layout, a physical-style 75% layout,
+symbol and accented-character pages, a configurable command slider, and a
+keyboard widget for the Noctalia lock screen.
 
 Typing is injected with [`wtype`](https://github.com/atx/wtype) — the plugin is
 honest about that: `wtype` is its only input backend in v0.1. The plugin never
@@ -17,12 +18,30 @@ installs packages, runs `sudo`, or changes compositor or system settings.
 - **Standard layout** — one wide keyboard centered at the bottom of the screen.
 - **Split layout** — two halves at the bottom-left and bottom-right corners for
   holding a tablet or handheld with both hands.
+- **75% layout** — a physical-style six-row keyboard on a 16u grid: Esc,
+  F1–F12, PrtSc, Pause, number row, Tab, Caps Lock, Shift, Ctrl, Alt, Super,
+  and a right-hand navigation column (Del, Home, PgUp, PgDn, End, Right). Up
+  sits under Enter beside right Shift, with Down below it and Left/Right on the
+  bottom row.
+- **Shifted legends on keys** — number and punctuation keys show both legends
+  stacked (for example `!` above `1`) and use the upper character while Shift
+  is latched.
+- **Top action row** — switch between Standard, Split, and 75% layouts and hide
+  the keyboard from a toolbar above the keys. Split halves share the row: the
+  left half has the layout buttons and the right half has the command slider
+  and Hide.
+- **Command slider** — a top-right slider that runs a configurable command,
+  defaulting to PipeWire volume through `wpctl` (see
+  [Command slider](#command-slider)).
+- **Physical key feedback** — when a physical keyboard is readable, pressing a
+  physical key briefly highlights the matching key on the on-screen keyboard.
 - **Pages** — letters, `?123` symbols, and `é` accents, reachable from the
-  bottom row of every layout.
+  bottom row of the standard and split layouts.
 - **Bottom-row controls** — Shift (one-shot), page switches, Space, Return,
-  Backspace, and Hide.
+  and Backspace; the lock-screen keyboard keeps its bottom Hide key.
 - **Alternate characters** — secondary symbols are available on a right-click
-  (see [Hold and alternate actions](#hold-and-alternate-actions)).
+  on letter keys and the `?`/`!` symbol keys (see
+  [Hold and alternate actions](#hold-and-alternate-actions)).
 - **Three ways to open it** — a bar widget, an optional floating handle, or the
   Noctalia panel command / IPC.
 - **Auto-hide modes** — stay open (default), hide after an inactivity timeout,
@@ -38,6 +57,13 @@ installs packages, runs `sudo`, or changes compositor or system settings.
 - `wtype` on `PATH` (package `wtype` on most distributions). The plugin does
   not install it. When `wtype` is missing, the keyboard shows a setup card with
   a **Check again** button instead of silently swallowing key presses.
+- Optional, for physical key feedback: `python3` and read access to the
+  keyboard's `/dev/input/event*` device (normally granted by `systemd-logind`
+  to the active seat). If Python or the device is unavailable, the on-screen
+  keyboard still works; only the physical-key highlight is skipped.
+- Optional, for the default command slider: `wpctl` (WirePlumber). If the query
+  command fails, the slider appears disabled with `--`; configure different
+  query/set commands in the plugin settings or clear them to hide the slider.
 
 ## Installation
 
@@ -73,26 +99,91 @@ Typing needs `wtype` installed; for example `sudo pacman -S wtype`,
   noctalia msg panel-toggle rambeau/virtual-keyboard:keyboard
   ```
 
-The on-screen **Hide** key (bottom-right, chevron-down glyph) closes the
-keyboard; in the split layout it is in the right half.
+The **Hide** button in the top action row (chevron-down glyph) closes the
+keyboard; in the split layout it is in the right half. The lock-screen
+keyboard keeps its bottom-row chevron-down Hide key because it has no top
+toolbar.
 
 ### Layouts and pages
 
-- **Standard** — a single centered panel at the bottom of the screen.
+- **Standard** — a single wide panel at the bottom of the screen.
 - **Split** — a left half at the bottom-left and a right half at the
   bottom-right. Shift, Space, and the page keys live on the left; Hide,
-  Backspace, and Return live on the right. Switching the layout while the
-  keyboard is open swaps the panels in place.
+  Backspace, and Return live on the right. The top action row is shared: the
+  left half has the layout buttons and the right half has the command slider
+  and Hide.
+- **75%** — a physical-style six-row panel: Esc, F1–F12, PrtSc, Pause, and the
+  number row (with shifted symbols); Tab, QWERTY, brackets, backslash; Caps
+  Lock, home row, Enter; Shift, ZXCVBNM, punctuation, and Up under Enter beside
+  right Shift; Ctrl, Alt, Super, Space, Left, Down, and Right on the bottom
+  row. The right-hand column holds Del, Home, PgUp, PgDn, End, and Right from
+  top to bottom. Shifted legends are drawn above the base legends on the
+  number and punctuation keys. The alternate `é` characters remain available
+  on letter keys by right-click.
 
-The bottom row switches between **letters**, **?123** symbols, and **é**
-accented characters. Page changes are per panel session; closing the keyboard
-always resets to the letters page.
+Each panel has a top action row. Its **Standard**, **Split**, and **75%**
+buttons switch layouts immediately for the open session; the saved `layout`
+setting remains in effect on the next session, and changing that setting
+clears the session override. In the split layout, each half's panel swaps in
+place with the selected layout's panels.
+
+In the standard and split layouts the bottom row switches between **letters**,
+**?123** symbols, and **é** accented characters. Page changes are per panel
+session; closing the keyboard always resets to the letters page. The 75% layout
+is a single physical-style page.
+
+### Modifiers and Caps Lock
+
+Shift, Ctrl, Alt, and Super are one-shot latches: tap one to highlight it,
+tap a key to send the combination (for example Ctrl + `c` or Alt + `Tab`), and
+the latched modifier clears automatically. Ctrl, Alt, and Super are available
+on the 75% layout; Shift is available on every layout.
+
+Shift also selects the shifted character of number and punctuation keys on
+every layout and page — for example Shift + `1` types `!`, Shift + `/` types
+`?`, and Shift + `,` types `<`. Modified keys show both legends stacked, with
+the upper legend highlighted while Shift is latched. Shifted accented letters
+(Shift + `é` → `É`) work on the accent pages too.
+
+Caps Lock latches uppercase letter typing until tapped again; tapping Shift
+while Caps Lock is on reverses the case, like a physical keyboard. Caps Lock
+is handled by the on-screen keyboard itself and does not change the desktop's
+Caps Lock state outside the characters it sends.
+
+### Command slider
+
+The top-right command slider is driven by two plugin settings:
+
+- **Query command** runs when the keyboard opens. Its output must contain a
+  number from 0 to 100 (a decimal from 0.0 to 1.0 is treated as a fraction and
+  scaled to 0–100). The default is
+  `wpctl get-volume @DEFAULT_AUDIO_SINK@`.
+- **Set command** is a shell command template run when the slider is released.
+  `{value}` is replaced by the validated integer from 0 to 100. The default is
+  `wpctl set-volume @DEFAULT_AUDIO_SINK@ {value}%`.
+
+The slider label is configurable too. Clear the query or set command to hide
+the slider entirely. If a command cannot run or returns no number, the slider
+is disabled and shows `--`; failures are logged with exit status only, never
+command output. The lock-screen keyboard does not include the toolbar or
+command slider.
+
+### Physical keyboard feedback
+
+When the session can read a physical keyboard's `/dev/input/event*` device,
+keys held on the physical keyboard highlight the matching keys in the open
+on-screen keyboard. Modifier keys (Shift, Ctrl, Alt, Super), Caps Lock,
+function keys, Page Up / Page Down, and the arrow keys all participate. This
+is display feedback only: the plugin does not intercept, alter, or log those
+physical keystrokes.
 
 ### Hold and alternate actions
 
-Alternate characters are attached to letter and punctuation keys — for example
-`a` → `à`, `?` → `¿`, `,` → `;`, and `.` → `…`. A tooltip on each such key
-shows both the primary and alternate characters.
+Alternate characters are attached to letter keys and the `?`/`!` symbol keys —
+for example `a` → `à`, `c` → `ç`, `?` → `¿`, and `!` → `¡`. A tooltip on each
+such key shows both the primary and alternate characters. Comma and period use
+stacked Shift legends instead (`,`/`<` and `.`/`>`); semicolon is on the
+symbols page and the 75% semicolon key, and `…` is on the symbols page.
 
 - **Alternate character** — right-click (or long-touch where the desktop
   translates a long touch to a right-click) to type the alternate character.
@@ -157,16 +248,38 @@ This is inherent to `wtype`. The plugin itself never logs typed characters, and
 the lock-screen keyboard never raises error notifications that could reveal
 whether a password keystroke was typed.
 
+Physical-key feedback reads raw key press/release events from readable
+`/dev/input/event*` devices so it can highlight the corresponding on-screen
+key. It maps Linux key codes only to visual key tokens; it never writes key
+names, typed text, device paths, or key sequences to logs, disk, or the
+cross-entry state beyond the set of keys currently held. The watcher is a
+local user process and does not grab or consume input from the compositor.
+
 ## Limitations
 
 - **No hold-to-repeat / timed long-press** — blocked on the stock Noctalia
   plugin UI callbacks; alternates use right-click.
-- **A single global layout setting** — standard vs split applies to the
-  session keyboard; the lock-screen widget is always standard.
+- **One-shot modifiers** — Ctrl, Alt, Shift, and Super latch for the next
+  key rather than staying held; Caps Lock is a local uppercase latch and does
+  not toggle the desktop's Caps Lock state.
+- **Layout switching is per session** — the toolbar changes the active panel
+  until the saved `layout` setting changes or the plugin reloads; the
+  lock-screen widget is always standard.
+- **Right-click alternates need buttons** — keys with stacked Shift legends
+  (number/punctuation keys, including comma and period) respond to left-click
+  only because stock container callbacks have no `onRightClick`. Alternate
+  characters remain on letter keys and `?`/`!`; `é` alternates stay on letter
+  keys in every layout.
+- **Command slider needs a working command** — the default volume slider uses
+  `wpctl`; change the query/set commands if you use another mixer, or clear
+  them to hide the slider.
 - **Fixed desktop-widget box** — lock-screen widget size is chosen by the user
   in Noctalia's widget editor and the plugin cannot grow or shrink it.
 - **`wtype` only** — requires a compositor supporting the virtual keyboard
   protocol; no auto-install and no permission changes.
+- **Physical key feedback is best-effort** — requires `python3` and readable
+  `/dev/input/event*` devices (seat ACLs); without them the highlight is
+  silently unavailable.
 - **No greeter logins** — see above.
 - Key presses are not buffered before `wtype` creates its virtual keyboard;
   each key waits briefly inside `wtype` (`-s 15` for text, `-s 10` for named
@@ -194,14 +307,17 @@ Project layout:
 
 | Path | Purpose |
 | --- | --- |
-| `plugin.toml` | Manifest: settings, bar widget, controller service, three panels, optional handle, lock-screen widget. |
-| `core/layout.luau` | Key definitions for standard, split-left, and split-right forms and their letters/symbols/accents pages. |
-| `core/keyboard_ui.luau` | Shared declarative UI tree for panels and the lock-screen widget. |
+| `plugin.toml` | Manifest: settings, bar widget, controller service, standard/split/75% panels, optional handle, lock-screen widget. |
+| `core/layout.luau` | Key definitions for standard, split-left, split-right, and 75% forms and their pages. |
+| `core/keyboard_ui.luau` | Shared declarative UI tree for panels and the lock-screen widget, including stacked Shift legends and the top action row. |
+| `core/physical.luau` | Linux key-code to on-screen-key token mapping for physical feedback. |
+| `core/command.luau` | Configurable command-slider query/set parsing and execution. |
 | `core/backend.luau` | `wtype` detection and argv-form injection. Never logs typed text. |
-| `core/panel_app.luau` | Shared panel behavior: rendering, Shift, page state, alternate actions. |
-| `core/state.luau` | Cross-entry state helpers (`vk.cmd`, `vk.panel.*`). |
-| `panel.luau`, `split_left.luau`, `split_right.luau` | Panel entry wrappers. |
-| `controller.luau` | Service that owns visibility, layout swaps, timeout auto-hide, and the floating handle. |
+| `core/panel_app.luau` | Shared panel behavior: rendering, Shift, Caps Lock, modifiers, page state, physical highlights, alternate actions, toolbar actions, and command slider. |
+| `core/state.luau` | Cross-entry state helpers (`vk.cmd` with payloads, `vk.panel.*`). |
+| `panel.luau`, `split_left.luau`, `split_right.luau`, `kb75.luau` | Panel entry wrappers. |
+| `controller.luau` | Service that owns visibility, saved layout selection and session overrides, timeout auto-hide, the floating handle, and the physical-key watcher. |
+| `scripts/keyboard_events.py` | Small evdev reader that emits physical key press/release codes for highlighting. |
 | `bar.luau` | Bar widget toggling the keyboard and showing its state. |
 | `handle.luau` | Optional floating handle panel. |
 | `lockscreen.luau` | Lock-screen desktop widget (collapsed handle ↔ keyboard in a fixed box). |

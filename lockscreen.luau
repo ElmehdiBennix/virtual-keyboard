@@ -21,6 +21,11 @@ local WIDGET_HEIGHT = 238
 local expanded = false
 local page = "letters"
 local shift = false
+local physical = {}
+local initialPhysical = noctalia.state.get("vk.physical")
+if type(initialPhysical) == "table" then
+  physical = initialPhysical
+end
 local backendOk = Backend.available()
 
 local render
@@ -94,6 +99,8 @@ render = function()
           expanded = true
           page = "letters"
           shift = false
+          local currentPhysical = noctalia.state.get("vk.physical")
+          physical = type(currentPhysical) == "table" and currentPhysical or {}
           backendOk = Backend.available()
           render()
         end,
@@ -118,6 +125,7 @@ render = function()
   desktopWidget.render(KeyboardUi.keyboard_tree({
     rows = Layout.rows("standard", page),
     shift = shift,
+    physical = physical,
     width = WIDGET_WIDTH,
     height = WIDGET_HEIGHT,
     padding = 10,
@@ -125,5 +133,12 @@ render = function()
     onActivate = activate,
   }))
 end
+
+noctalia.state.watch("vk.physical", function(value)
+  physical = type(value) == "table" and value or {}
+  if expanded and backendOk then
+    render()
+  end
+end)
 
 render()

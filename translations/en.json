@@ -5,21 +5,52 @@
     "open": "Virtual Keyboard: open"
   },
   "keyboard": {
+    "alt": "Alt",
     "backspace": "Backspace",
+    "caps": "Caps",
+    "caps_lock": "Caps Lock",
+    "ctrl": "Ctrl",
+    "delete": "Delete",
+    "down": "Down arrow",
     "enter": "Return",
     "error": {
       "body": "wtype could not send the key. Check that wtype is installed and that your compositor accepts virtual keyboards.",
       "title": "Virtual Keyboard failed to type"
     },
+    "esc": "Esc",
+    "escape": "Escape",
     "handle": "Open keyboard",
     "hide": "Hide keyboard",
+    "left": "Left arrow",
+    "page_down": "Page Down",
+    "page_up": "Page Up",
+    "print_screen": "Print Screen",
+    "right": "Right arrow",
     "setup": {
       "body": "Install wtype for Wayland to start typing. Virtual Keyboard never runs sudo, installs packages, or changes your compositor settings.",
       "recheck": "Check again",
       "title": "wtype is required"
     },
     "shift": "Shift",
-    "space": "Space"
+    "space": "Space",
+    "super": "Super",
+    "tab": "Tab",
+    "up": "Up arrow",
+    "delete_short": "Del",
+    "page_down_short": "PgDn",
+    "page_up_short": "PgUp",
+    "print_short": "PrtSc",
+    "toolbar": {
+      "kb75": "75%",
+      "split": "Split",
+      "standard": "Standard",
+      "switch_kb75": "Switch to 75% layout",
+      "switch_split": "Switch to split layout",
+      "switch_standard": "Switch to standard layout"
+    },
+    "end": "End",
+    "home": "Home",
+    "pause": "Pause"
   },
   "settings": {
     "auto_hide": {
@@ -36,9 +67,10 @@
       "label": "Inactivity timeout (seconds)"
     },
     "layout": {
-      "description": "Standard is one centered keyboard; split places two halves at the bottom corners.",
+      "description": "Standard is one wide keyboard, split places two halves at the bottom corners, and 75% is a compact physical-style keyboard with an F-key row, number row, navigation column, and modifiers.",
       "label": "Keyboard layout",
       "options": {
+        "kb75": "75% (F-keys, numbers, and modifiers)",
         "split": "Split (left and right halves)",
         "standard": "Standard (one wide keyboard)"
       }
@@ -46,6 +78,18 @@
     "show_handle": {
       "description": "Show a small floating keyboard button while the keyboard is closed. Turn off if you only use the bar widget.",
       "label": "Show floating handle"
+    },
+    "command_label": {
+      "label": "Command slider label",
+      "description": "Text shown beside the top-right command slider. Clear the commands below to hide the slider."
+    },
+    "command_query": {
+      "label": "Command slider query command",
+      "description": "Shell command that prints the current value from 0 to 100 (or a decimal from 0 to 1) when the keyboard opens. Defaults to the PipeWire volume through wpctl. Leave empty to hide the slider."
+    },
+    "command_set": {
+      "label": "Command slider set command",
+      "description": "Shell command template run when the slider is released. {value} is replaced with an integer from 0 to 100. Defaults to setting the PipeWire volume through wpctl. Leave empty to hide the slider."
     }
   }
 }

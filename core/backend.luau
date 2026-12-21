@@ -2,9 +2,13 @@
 -- wtype input backend.
 --
 -- All calls use the argv form of noctalia.runAsync (plugin_api >= 24), so no
--- user or layout value ever passes through a shell. Text is sent as one literal
--- argument after `--`, which also keeps leading dashes from being parsed as
--- wtype options.
+-- user or layout value ever passes through a shell.
+--
+-- Plain text is sent as one literal argument after `--`, which keeps leading
+-- dashes from being parsed as wtype options. When modifiers are also needed,
+-- wtype must see `-m` releases after the text; wtype stops parsing options
+-- after `--`, so leading dashes are emitted as `-k minus` commands and the
+-- remaining text follows before the `-m` releases.
 --
 -- Note: wtype receives the text as process arguments (an inherent wtype trait).
 -- Do not log key text here, especially for keystrokes typed on the lock screen.
@@ -55,6 +59,19 @@ local function run(args, action, opts)
   return started == true
 end
 
+local function normaliseModifiers(modifiers)
+  local mods = {}
+  if type(modifiers) ~= "table" then
+    return mods
+  end
+  for _, name in ipairs(modifiers) do
+    if type(name) == "string" and name ~= "" then
+      mods[#mods + 1] = name
+    end
+  end
+  return mods
+end
+
 function M.available()
   return noctalia.commandExists("wtype")
 end
@@ -64,9 +81,33 @@ function M.sendText(text, opts)
     return false
   end
   opts = opts or {}
+  local mods = normaliseModifiers(opts.modifiers)
+  local args = { "wtype", "-s", "15" }
   -- A short lead-in sleep lets wtype finish creating its virtual keyboard
   -- before sending the first character.
-  return run({ "wtype", "-s", "15", "--", text }, "text", opts)
+  for _, mod in ipairs(mods) do
+    args[#args + 1] = "-M"
+    args[#args + 1] = mod
+  end
+  if #mods == 0 then
+    args[#args + 1] = "--"
+    args[#args + 1] = text
+  else
+    local rest = text
+    while string.sub(rest, 1, 1) == "-" do
+      args[#args + 1] = "-k"
+      args[#args + 1] = "minus"
+      rest = string.sub(rest, 2)
+    end
+    if rest ~= "" then
+      args[#args + 1] = rest
+    end
+    for i = #mods, 1, -1 do
+      args[#args + 1] = "-m"
+      args[#args + 1] = mods[i]
+    end
+  end
+  return run(args, "text", opts)
 end
 
 function M.sendKey(name, opts)
@@ -74,7 +115,19 @@ function M.sendKey(name, opts)
     return false
   end
   opts = opts or {}
-  return run({ "wtype", "-s", "10", "-k", name }, "key " .. name, opts)
+  local mods = normaliseModifiers(opts.modifiers)
+  local args = { "wtype", "-s", "10" }
+  for _, mod in ipairs(mods) do
+    args[#args + 1] = "-M"
+    args[#args + 1] = mod
+  end
+  args[#args + 1] = "-k"
+  args[#args + 1] = name
+  for i = #mods, 1, -1 do
+    args[#args + 1] = "-m"
+    args[#args + 1] = mods[i]
+  end
+  return run(args, "key " .. name, opts)
 end
 
 return M

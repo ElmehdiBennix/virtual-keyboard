@@ -21,6 +21,7 @@ default = "standard"
 options = [
   { value = "standard", label_key = "settings.layout.options.standard" },
   { value = "split", label_key = "settings.layout.options.split" },
+  { value = "75", label_key = "settings.layout.options.kb75" },
 ]
 
 [[setting]]
@@ -53,6 +54,27 @@ label_key = "settings.show_handle.label"
 description_key = "settings.show_handle.description"
 default = false
 
+[[setting]]
+key = "command_label"
+type = "string"
+label_key = "settings.command_label.label"
+description_key = "settings.command_label.description"
+default = "Volume"
+
+[[setting]]
+key = "command_query"
+type = "string"
+label_key = "settings.command_query.label"
+description_key = "settings.command_query.description"
+default = "wpctl get-volume @DEFAULT_AUDIO_SINK@"
+
+[[setting]]
+key = "command_set"
+type = "string"
+label_key = "settings.command_set.label"
+description_key = "settings.command_set.description"
+default = "wpctl set-volume @DEFAULT_AUDIO_SINK@ {value}%"
+
 # Bar widget: shows keyboard state and toggles it.
 [[widget]]
 id = "toggle"
@@ -70,7 +92,7 @@ entry = "controller.luau"
 id = "keyboard"
 entry = "panel.luau"
 width = "fill"
-height = 250
+height = 292
 placement = "floating"
 position = "bottom_center"
 layer = "overlay"
@@ -84,7 +106,7 @@ persistent = true
 id = "keyboard_left"
 entry = "split_left.luau"
 width = 430
-height = 250
+height = 292
 placement = "floating"
 position = "bottom_left"
 layer = "overlay"
@@ -96,9 +118,24 @@ persistent = true
 id = "keyboard_right"
 entry = "split_right.luau"
 width = 430
-height = 250
+height = 292
 placement = "floating"
 position = "bottom_right"
+layer = "overlay"
+keyboard_focus = "none"
+dismiss_on_outside_click = false
+persistent = true
+
+# 75% layout. A physical-style six-row keyboard on a 16u grid: F-row, number
+# row, right navigation column (Del/Home/PgUp/PgDn/End/Right), inverted-T
+# arrows, and modifiers. Centered at the bottom.
+[[panel]]
+id = "keyboard_75"
+entry = "kb75.luau"
+width = 1320
+height = 407
+placement = "floating"
+position = "bottom_center"
 layer = "overlay"
 keyboard_focus = "none"
 dismiss_on_outside_click = false

@@ -3,34 +3,101 @@
 --
 -- The controller is the single owner of which panels should be open. It
 -- reconciles that desired state with the panel entries' reported onOpen /
--- onClose state, handles auto-hide timeouts, swaps standard <-> split panels
--- when the layout setting changes, and shows the floating handle while the
--- keyboard is closed if enabled.
+-- onClose state, handles auto-hide timeouts, swaps standard / split / 75%
+-- panels when the layout setting changes, and shows the floating handle while
+-- the keyboard is closed if enabled.
 --
 -- Entries communicate through noctalia.state:
---   vk.cmd            { seq, action = "toggle" | "open" | "close" | "activity" }
+--   vk.cmd            { seq, action = "toggle" | "open" | "close" | "activity" | "layout", layout? }
 --   vk.open           desired keyboard visibility (controller-owned)
 --   vk.status         published snapshot for the bar widget
 --   vk.panel.<id>     actual panel visibility reported by panel entries
 --   vk.last_activity  timestamp of the last key / open action
+--   vk.physical       physical keys currently held, keyed by layout token
+
+local Physical = require("./core/physical.luau")
+
+local function shell_quote(value)
+  local escaped = string.gsub(value, "'", "'\\''")
+  return "'" .. escaped .. "'"
+end
+
+local physicalCounts = {}
+
+local function publishPhysical()
+  local active = {}
+  for token, count in pairs(physicalCounts) do
+    if count > 0 then
+      active[token] = true
+    end
+  end
+  noctalia.state.set("vk.physical", active)
+end
+
+local function onPhysicalLine(line)
+  local code, pressed = string.match(line or "", "^(%d+) ([01])$")
+  if code == nil then
+    return
+  end
+  local token = Physical.token_for_code(tonumber(code))
+  if token == nil then
+    return
+  end
+  local count = physicalCounts[token] or 0
+  if pressed == "1" then
+    count = count + 1
+  elseif count > 0 then
+    count = count - 1
+  else
+    return
+  end
+  if count > 0 then
+    physicalCounts[token] = count
+  else
+    physicalCounts[token] = nil
+  end
+  publishPhysical()
+end
+
+local function startPhysicalWatcher()
+  noctalia.state.set("vk.physical", {})
+  if not noctalia.commandExists("python3") then
+    return
+  end
+  local dir = noctalia.pluginDir()
+  if type(dir) ~= "string" or dir == "" then
+    return
+  end
+  local script = dir .. "/scripts/keyboard_events.py"
+  if not noctalia.fileExists(script) then
+    return
+  end
+  noctalia.runStream("python3 " .. shell_quote(script), onPhysicalLine)
+end
+
+startPhysicalWatcher()
 
 local ENTRY_IDS = {
   keyboard = "rambeau/virtual-keyboard:keyboard",
   keyboard_left = "rambeau/virtual-keyboard:keyboard_left",
   keyboard_right = "rambeau/virtual-keyboard:keyboard_right",
+  keyboard_75 = "rambeau/virtual-keyboard:keyboard_75",
   handle = "rambeau/virtual-keyboard:handle",
 }
 
-local ORDER = { "keyboard", "keyboard_left", "keyboard_right", "handle" }
+local ORDER = { "keyboard", "keyboard_left", "keyboard_right", "keyboard_75", "handle" }
 
 local IS_KEYBOARD = {
   keyboard = true,
   keyboard_left = true,
   keyboard_right = true,
+  keyboard_75 = true,
 }
 
 local PANEL_TOGGLE_TIMEOUT_MS = 2500
 
+local configuredLayout = "standard"
+local layoutOverride = nil
 local layout = "standard"
 local autoHide = "stay_open"
 local hideSeconds = 20
@@ -38,7 +105,16 @@ local showHandle = false
 
 local function loadConfig()
   local layoutValue = noctalia.getConfig("layout")
-  layout = layoutValue == "split" and "split" or "standard"
+  local nextLayout = "standard"
+  if layoutValue == "split" or layoutValue == "75" then
+    nextLayout = layoutValue
+  end
+  if nextLayout ~= configuredLayout then
+    -- Changing the saved layout in settings clears a session toolbar override.
+    configuredLayout = nextLayout
+    layoutOverride = nil
+  end
+  layout = layoutOverride or configuredLayout
 
   local autoHideValue = noctalia.getConfig("auto_hide")
   if autoHideValue == "timeout" or autoHideValue == "manual" or autoHideValue == "stay_open" then
@@ -115,6 +191,7 @@ local function wantedPanels()
     keyboard = desiredOpen and layout == "standard",
     keyboard_left = desiredOpen and layout == "split",
     keyboard_right = desiredOpen and layout == "split",
+    keyboard_75 = desiredOpen and layout == "75",
     handle = (not desiredOpen) and showHandle,
   }
 end
@@ -212,6 +289,21 @@ noctalia.state.watch("vk.cmd", function(command)
     noctalia.state.set("vk.open", desiredOpen)
     publish()
     reconcile()
+  elseif action == "layout" then
+    local target = command.layout
+    if target == "standard" or target == "split" or target == "75" then
+      if target ~= layout then
+        if target == configuredLayout then
+          layoutOverride = nil
+        else
+          layoutOverride = target
+        end
+        layout = target
+        touch()
+        publish()
+        reconcile()
+      end
+    end
   elseif action == "activity" then
     touch()
   end

@@ -26,8 +26,11 @@ keyboard inside the same box; the chevron-down key collapses it again.
 ## Behavior
 
 - Uses the standard layout and its letters / symbols / accents pages.
-- Shift is one-shot, like the session keyboard.
-- Alternates (for example `a` → `à`) are available by right-click.
+- Shift is one-shot, like the session keyboard; modified keys show stacked
+  base and Shift legends.
+- Alternates (for example `a` → `à`, `?` → `¿`) are available by right-click.
+- There is no top action row or command slider; the chevron-down key hides the
+  keyboard and the saved layout setting remains standard on the lock screen.
 - If `wtype` is missing, the expanded state shows the setup card with a
   **Check again** button instead of the keys.
 - If injection fails, the lock-screen widget silently returns to the setup
